@@ -1,67 +1,267 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Maker's Room | FORM & FOCUS</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: #f4eee5;
-      color: #493426;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 24px;
-    }
-
-    .welcome {
-      width: 100%;
-      max-width: 480px;
-      background: #fffaf3;
-      padding: 40px 28px;
-      border-radius: 18px;
-      text-align: center;
-      box-shadow: 0 10px 35px #49342612;
-    }
-
-    .brand {
-      letter-spacing: 4px;
-      font-size: 13px;
-      font-weight: bold;
-    }
-
-    h1 {
-      font-family: Georgia, serif;
-      font-size: 34px;
-      margin: 28px 0 12px;
-    }
-
-    p {
-      line-height: 1.6;
-      color: #806c5d;
-    }
-
-    .status {
-      margin-top: 28px;
-      padding: 14px;
-      background: #eee3d5;
-      border-radius: 10px;
-      font-size: 13px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Maker's Room | FORM & FOCUS</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5efe7;color:#493629;font-family:Arial,sans-serif}
+header{background:#fffaf4;padding:20px 5%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e9ded1}
+.brand{font-size:13px;letter-spacing:3px;font-weight:bold}
+header small{color:#8b7766}
+.layout{display:flex;min-height:calc(100vh - 65px)}
+nav{width:210px;padding:25px 14px;background:#eee4d8}
+nav button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:14px;border-radius:9px;color:#654a38;margin-bottom:7px;font-size:14px}
+nav button.active,nav button:hover{background:#fffaf4}
+main{flex:1;padding:30px;max-width:1100px;margin:auto;width:100%}
+h1{font-family:Georgia,serif;font-size:32px;font-weight:normal}
+h2{font-family:Georgia,serif;font-weight:normal}
+.muted{color:#8b7766;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:25px 0}
+.card{background:#fffaf4;border:1px solid #ebdfd2;border-radius:14px;padding:20px;margin-bottom:14px}
+.statnum{font-family:Georgia,serif;font-size:29px;margin-top:12px}
+button{cursor:pointer}
+.primary{background:#654a38;color:white;border:0;border-radius:9px;padding:12px 17px}
+.secondary{background:#eee4d8;color:#654a38;border:0;border-radius:9px;padding:10px 14px}
+.danger{background:#f5e3dd;color:#8c4031;border:0;border-radius:9px;padding:10px 14px}
+input,textarea,select{width:100%;padding:12px;border:1px solid #ddcdbd;border-radius:8px;background:#fffdf9;color:#493629;font:inherit;margin:7px 0 15px}
+textarea{min-height:85px;resize:vertical}
+label{font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.product{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.product h3{margin:0 0 7px;font-size:16px}
+.tag{font-size:11px;padding:6px 9px;background:#eee4d8;border-radius:20px}
+.hidden{display:none!important}
+.actions{display:flex;gap:7px;flex-wrap:wrap}
+.empty{text-align:center;padding:35px;color:#8b7766}
+footer{text-align:center;color:#8b7766;padding:25px;font-size:12px}
+@media(max-width:650px){
+.layout{display:block}
+nav{width:100%;display:flex;overflow-x:auto;padding:10px;gap:5px}
+nav button{width:auto;white-space:nowrap;margin:0}
+main{padding:20px 15px}
+.stats{grid-template-columns:1fr}
+.product{align-items:flex-start;flex-direction:column}
+}
+</style>
 </head>
 <body>
-  <main class="welcome">
-    <div class="brand">FORM & FOCUS</div>
-    <h1>Maker's Room</h1>
-    <p>Your private creative space to manage your digital store.</p>
-    <div class="status">Your dashboard foundation is ready.</div>
-  </main>
+<header>
+<div class="brand">FORM & FOCUS</div>
+<small>MAKER'S ROOM · CREATOR SPACE</small>
+</header>
+
+<div class="layout">
+<nav>
+<button class="active" data-page="overview">⌂ Overview</button>
+<button data-page="products">▣ My Products</button>
+<button data-page="add">＋ Add Product</button>
+<button data-page="orders">▤ Orders</button>
+<button data-page="settings">⚙ Settings</button>
+</nav>
+
+<main>
+<section id="overview">
+<p class="muted">YOUR CREATOR SPACE</p>
+<h1>Welcome back, Maker.</h1>
+<p class="muted">A little space to build something wonderful.</p>
+<div class="stats">
+<div class="card"><span class="muted">Total products</span><div class="statnum" id="total">0</div></div>
+<div class="card"><span class="muted">Published</span><div class="statnum" id="published">0</div></div>
+<div class="card"><span class="muted">Drafts</span><div class="statnum" id="drafts">0</div></div>
+</div>
+<div class="row">
+<h2>Recently added</h2>
+<button class="primary" onclick="showPage('add')">＋ New product</button>
+</div>
+<div id="recent"></div>
+</section>
+
+<section id="products" class="hidden">
+<h1>My Products</h1>
+<p class="muted">Your digital product collection.</p>
+<div class="row">
+<span id="productCount" class="muted"></span>
+<button class="primary" onclick="showPage('add')">＋ Add product</button>
+</div>
+<div id="productList"></div>
+</section>
+
+<section id="add" class="hidden">
+<h1 id="formTitle">Create a product</h1>
+<p class="muted">Add the details of your next creation.</p>
+<form id="productForm">
+<label>Product name</label>
+<input id="name" required placeholder="e.g. The Study Companion">
+<label>Description</label>
+<textarea id="description" required placeholder="What is included in your product?"></textarea>
+<label>Price (₹)</label>
+<input id="price" type="number" min="0" step="1" required placeholder="e.g. 199">
+<label>Product category</label>
+<select id="category">
+<option>Planner</option>
+<option>Study resource</option>
+<option>Template</option>
+<option>Other</option>
+</select>
+<div class="actions">
+<button class="primary" type="submit">Save product</button>
+<button class="secondary" type="button" onclick="resetForm();showPage('products')">Cancel</button>
+</div>
+</form>
+</section>
+
+<section id="orders" class="hidden">
+<h1>Orders</h1>
+<div class="card">
+<h2>Order management</h2>
+<p class="muted">No order system is connected yet. Real customer orders will appear here after we connect a secure store and payment service.</p>
+<span class="tag">Not connected</span>
+</div>
+</section>
+
+<section id="settings" class="hidden">
+<h1>Store Settings</h1>
+<div class="card">
+<label>Store name</label>
+<input id="storeName" value="FORM & FOCUS">
+<label>Store tagline</label>
+<input id="tagline" value="Create your focus. Design your future.">
+<button class="primary" onclick="saveSettings()">Save settings</button>
+<p id="settingsMessage" class="muted"></p>
+</div>
+</section>
+
+<footer>FORM & FOCUS · MAKER'S ROOM</footer>
+</main>
+</div>
+
+<script>
+const KEY="formFocusProductsV1";
+let products=[];
+let editing=null;
+
+try{
+ products=JSON.parse(localStorage.getItem(KEY)||"[]");
+ if(!Array.isArray(products)) products=[];
+}catch(e){products=[]}
+
+function persist(){
+ try{
+  localStorage.setItem(KEY,JSON.stringify(products));
+ }catch(e){
+  alert("Storage is full or unavailable. Your latest change may not have been saved.");
+ }
+ render();
+}
+
+function showPage(page){
+ document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
+ document.getElementById(page).classList.remove("hidden");
+ document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+ if(page==="add"&&editing===null)resetForm();
+ render();
+ window.scrollTo(0,0);
+}
+
+document.querySelectorAll("nav button").forEach(b=>{
+ b.addEventListener("click",()=>showPage(b.dataset.page));
+});
+
+function safe(value){
+ return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function productCard(p){
+ return `<div class="card product">
+ <div><h3>${safe(p.name)}</h3>
+ <div class="muted">${safe(p.category)} · ₹${Number(p.price).toLocaleString("en-IN")}</div>
+ <p class="muted">${safe(p.description)}</p>
+ <span class="tag">${p.published?"Published":"Draft"}</span></div>
+ <div class="actions">
+ <button class="secondary" onclick="editProduct('${p.id}')">Edit</button>
+ <button class="secondary" onclick="togglePublish('${p.id}')">${p.published?"Unpublish":"Publish"}</button>
+ <button class="danger" onclick="deleteProduct('${p.id}')">Delete</button>
+ </div></div>`;
+}
+
+function render(){
+ const pub=products.filter(p=>p.published).length;
+ document.getElementById("total").textContent=products.length;
+ document.getElementById("published").textContent=pub;
+ document.getElementById("drafts").textContent=products.length-pub;
+ document.getElementById("productCount").textContent=products.length+" products";
+ document.getElementById("productList").innerHTML=products.length?products.map(productCard).join(""):'<div class="card empty">No products yet. Add your first creation!</div>';
+ document.getElementById("recent").innerHTML=products.length?products.slice(-3).reverse().map(productCard).join(""):'<div class="card empty">Your product collection starts here.</div>';
+}
+
+document.getElementById("productForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ const item={
+  id:editing||("p"+Date.now()),
+  name:document.getElementById("name").value.trim(),
+  description:document.getElementById("description").value.trim(),
+  price:Number(document.getElementById("price").value),
+  category:document.getElementById("category").value,
+  published:editing?products.find(p=>p.id===editing).published:false
+ };
+ if(!item.name||!item.description||item.price<0||!Number.isFinite(item.price))return alert("Please check the product details.");
+ if(editing){
+  products=products.map(p=>p.id===editing?item:p);
+ }else{
+  products.push(item);
+ }
+ resetForm();
+ persist();
+ showPage("products");
+ alert("Product saved as a draft!");
+});
+
+function editProduct(id){
+ const p=products.find(x=>x.id===id);
+ if(!p)return;
+ editing=id;
+ document.getElementById("formTitle").textContent="Edit product";
+ document.getElementById("name").value=p.name;
+ document.getElementById("description").value=p.description;
+ document.getElementById("price").value=p.price;
+ document.getElementById("category").value=p.category;
+ showPage("add");
+}
+
+function resetForm(){
+ editing=null;
+ document.getElementById("productForm").reset();
+ document.getElementById("formTitle").textContent="Create a product";
+}
+
+function togglePublish(id){
+ products=products.map(p=>p.id===id?{...p,published:!p.published}:p);
+ persist();
+}
+
+function deleteProduct(id){
+ const p=products.find(x=>x.id===id);
+ if(!p||!confirm("Delete "+p.name+"? This cannot be undone."))return;
+ products=products.filter(x=>x.id!==id);
+ persist();
+}
+
+function saveSettings(){
+ try{
+  localStorage.setItem("formFocusStoreName",document.getElementById("storeName").value);
+  localStorage.setItem("formFocusTagline",document.getElementById("tagline").value);
+  document.getElementById("settingsMessage").textContent="Settings saved on this browser.";
+ }catch(e){
+  document.getElementById("settingsMessage").textContent="Could not save settings.";
+ }
+}
+try{
+ document.getElementById("storeName").value=localStorage.getItem("formFocusStoreName")||"FORM & FOCUS";
+ document.getElementById("tagline").value=localStorage.getItem("formFocusTagline")||"Create your focus. Design your future.";
+}catch(e){}
+render();
+</script>
 </body>
 </html>

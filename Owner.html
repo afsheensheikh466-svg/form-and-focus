@@ -26,6 +26,7 @@ button{cursor:pointer}
 .secondary{background:#eee4d8;color:#654a38;border:0;border-radius:9px;padding:10px 14px}
 .danger{background:#f5e3dd;color:#8c4031;border:0;border-radius:9px;padding:10px 14px}
 input,textarea,select{width:100%;padding:12px;border:1px solid #ddcdbd;border-radius:8px;background:#fffdf9;color:#493629;font:inherit;margin:7px 0 15px}
+input[type=file]{padding:10px}
 textarea{min-height:85px;resize:vertical}
 label{font-size:13px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -36,6 +37,10 @@ label{font-size:13px}
 .actions{display:flex;gap:7px;flex-wrap:wrap}
 .empty{text-align:center;padding:35px;color:#8b7766}
 footer{text-align:center;color:#8b7766;padding:25px;font-size:12px}
+.file-help{font-size:12px;color:#8b7766;margin-top:-10px;margin-bottom:14px}
+.cover-thumb{width:72px;height:72px;object-fit:cover;border-radius:9px;border:1px solid #ebdfd2;margin-right:12px}
+.preview-cover{max-width:100%;max-height:280px;object-fit:contain;border-radius:12px;margin:12px 0}
+.file-link{display:inline-block;margin:6px 8px 6px 0;color:#654a38}
 @media(max-width:650px){
 .layout{display:block}
 nav{width:100%;display:flex;overflow-x:auto;padding:10px;gap:5px}
@@ -48,7 +53,7 @@ main{padding:20px 15px}
 </head>
 <body>
 <header>
-<div class="brand">FORM & FOCUS</div>
+<div class="brand">FORM &amp; FOCUS</div>
 <small>MAKER'S ROOM · CREATOR SPACE</small>
 </header>
 
@@ -90,7 +95,7 @@ main{padding:20px 15px}
 
 <section id="add" class="hidden">
 <h1 id="formTitle">Create a product</h1>
-<p class="muted">Add the details of your next creation.</p>
+<p class="muted">Add the details and files for your digital product.</p>
 <form id="productForm">
 <label>Product name</label>
 <input id="name" required placeholder="e.g. The Study Companion">
@@ -100,62 +105,107 @@ main{padding:20px 15px}
 <input id="price" type="number" min="0" step="1" required placeholder="e.g. 199">
 <label>Product category</label>
 <select id="category">
-<option>Planner</option>
-<option>Study resource</option>
-<option>Template</option>
-<option>Other</option>
+<option>Planner</option><option>Study resource</option><option>Template</option><option>Other</option>
 </select>
+<div class="card">
+<h2>Product files</h2>
+<p class="muted">Choose files from your device. Existing uploads stay attached if you leave a file field empty while editing.</p>
+<label>Cover image</label>
+<input id="coverFile" type="file" accept="image/*">
+<p class="file-help">JPG, PNG or another image format. Keep it reasonably small.</p>
+<label>Printable PDF</label>
+<input id="printableFile" type="file" accept="application/pdf,.pdf">
+<label>Fillable PDF</label>
+<input id="fillableFile" type="file" accept="application/pdf,.pdf">
+<p class="file-help">Files are saved in this browser on this device, not uploaded to cloud storage.</p>
+<div id="existingFiles" class="muted"></div>
+</div>
 <div class="actions">
-<button class="primary" type="submit">Save product</button>
+<button class="primary" id="saveProductButton" type="submit">Save product</button>
 <button class="secondary" type="button" onclick="resetForm();showPage('products')">Cancel</button>
 </div>
 </form>
 </section>
 
+<section id="preview" class="hidden">
+<button class="secondary" onclick="showPage('products')">← Back to products</button>
+<div id="previewContent" class="card" style="margin-top:16px"></div>
+</section>
+
 <section id="orders" class="hidden">
 <h1>Orders</h1>
-<div class="card">
-<h2>Order management</h2>
-<p class="muted">No order system is connected yet. Real customer orders will appear here after we connect a secure store and payment service.</p>
-<span class="tag">Not connected</span>
-</div>
+<div class="card"><h2>Order management</h2><p class="muted">No order system is connected yet. Real customer orders will appear here after we connect a secure store and payment service.</p><span class="tag">Not connected</span></div>
 </section>
 
 <section id="settings" class="hidden">
 <h1>Store Settings</h1>
 <div class="card">
-<label>Store name</label>
-<input id="storeName" value="FORM & FOCUS">
-<label>Store tagline</label>
-<input id="tagline" value="Create your focus. Design your future.">
+<label>Store name</label><input id="storeName" value="FORM &amp; FOCUS">
+<label>Store tagline</label><input id="tagline" value="Create your focus. Design your future.">
 <button class="primary" onclick="saveSettings()">Save settings</button>
 <p id="settingsMessage" class="muted"></p>
 </div>
 </section>
 
-<footer>FORM & FOCUS · MAKER'S ROOM</footer>
+<footer>FORM &amp; FOCUS · MAKER'S ROOM</footer>
 </main>
 </div>
 
 <script>
 const KEY="formFocusProductsV1";
+const DB_NAME="formFocusFileStore";
+const DB_VERSION=1;
 let products=[];
 let editing=null;
+let db=null;
 
 try{
  products=JSON.parse(localStorage.getItem(KEY)||"[]");
  if(!Array.isArray(products)) products=[];
 }catch(e){products=[]}
 
+function openFileDB(){
+ return new Promise((resolve,reject)=>{
+  if(!("indexedDB" in window)){reject(new Error("Browser file storage is unavailable."));return;}
+  const request=indexedDB.open(DB_NAME,DB_VERSION);
+  request.onupgradeneeded=()=>{
+   const database=request.result;
+   if(!database.objectStoreNames.contains("assets")) database.createObjectStore("assets",{keyPath:"key"});
+  };
+  request.onsuccess=()=>{db=request.result;resolve(db)};
+  request.onerror=()=>reject(request.error||new Error("Could not open file storage."));
+ });
+}
+function assetKey(productId,type){return productId+"_"+type}
+function saveAsset(productId,type,file){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction("assets","readwrite");
+  tx.objectStore("assets").put({key:assetKey(productId,type),productId,type,name:file.name,mime:file.type||"application/octet-stream",blob:file});
+  tx.oncomplete=()=>resolve();
+  tx.onerror=()=>reject(tx.error||new Error("Could not save "+type));
+ });
+}
+function getAsset(productId,type){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction("assets","readonly");
+  const request=tx.objectStore("assets").get(assetKey(productId,type));
+  request.onsuccess=()=>resolve(request.result||null);
+  request.onerror=()=>reject(request.error||new Error("Could not read "+type));
+ });
+}
+function deleteAssets(productId){
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction("assets","readwrite");
+  ["cover","printable","fillable"].forEach(type=>tx.objectStore("assets").delete(assetKey(productId,type)));
+  tx.oncomplete=()=>resolve();
+  tx.onerror=()=>reject(tx.error||new Error("Could not remove product files."));
+ });
+}
 function persist(){
- try{
-  localStorage.setItem(KEY,JSON.stringify(products));
- }catch(e){
-  alert("Storage is full or unavailable. Your latest change may not have been saved.");
- }
+ try{localStorage.setItem(KEY,JSON.stringify(products));}
+ catch(e){alert("Browser storage is full or unavailable. Your product details may not have been saved.");}
  render();
 }
-
 function showPage(page){
  document.querySelectorAll("main section").forEach(s=>s.classList.add("hidden"));
  document.getElementById(page).classList.remove("hidden");
@@ -164,28 +214,23 @@ function showPage(page){
  render();
  window.scrollTo(0,0);
 }
-
-document.querySelectorAll("nav button").forEach(b=>{
- b.addEventListener("click",()=>showPage(b.dataset.page));
-});
-
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
 function safe(value){
  return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-
 function productCard(p){
+ const hasFiles=!!(p.files&&Object.values(p.files).some(Boolean));
  return `<div class="card product">
- <div><h3>${safe(p.name)}</h3>
- <div class="muted">${safe(p.category)} · ₹${Number(p.price).toLocaleString("en-IN")}</div>
- <p class="muted">${safe(p.description)}</p>
- <span class="tag">${p.published?"Published":"Draft"}</span></div>
+ <div><h3>${safe(p.name)}</h3><div class="muted">${safe(p.category)} · ₹${Number(p.price).toLocaleString("en-IN")}</div>
+ <p class="muted">${safe(p.description)}</p><span class="tag">${p.published?"Published":"Draft"}</span>
+ ${hasFiles?'<p class="muted">Product files attached</p>':'<p class="muted">No files uploaded yet</p>'}</div>
  <div class="actions">
+ <button class="secondary" onclick="previewProduct('${p.id}')">Preview</button>
  <button class="secondary" onclick="editProduct('${p.id}')">Edit</button>
  <button class="secondary" onclick="togglePublish('${p.id}')">${p.published?"Unpublish":"Publish"}</button>
  <button class="danger" onclick="deleteProduct('${p.id}')">Delete</button>
  </div></div>`;
 }
-
 function render(){
  const pub=products.filter(p=>p.published).length;
  document.getElementById("total").textContent=products.length;
@@ -195,72 +240,126 @@ function render(){
  document.getElementById("productList").innerHTML=products.length?products.map(productCard).join(""):'<div class="card empty">No products yet. Add your first creation!</div>';
  document.getElementById("recent").innerHTML=products.length?products.slice(-3).reverse().map(productCard).join(""):'<div class="card empty">Your product collection starts here.</div>';
 }
-
-document.getElementById("productForm").addEventListener("submit",e=>{
+function resetForm(){
+ editing=null;
+ document.getElementById("productForm").reset();
+ document.getElementById("formTitle").textContent="Create a product";
+ document.getElementById("saveProductButton").textContent="Save product";
+ document.getElementById("existingFiles").textContent="";
+}
+async function showExistingFiles(id){
+ const area=document.getElementById("existingFiles");
+ area.textContent="Checking saved files…";
+ try{
+  const types=[["cover","Cover image"],["printable","Printable PDF"],["fillable","Fillable PDF"]];
+  const found=[];
+  for(const [type,label] of types){const asset=await getAsset(id,type);if(asset)found.push(label+": "+asset.name);}
+  area.textContent=found.length?"Already saved: "+found.join(" · "):"No files saved for this product yet.";
+ }catch(e){area.textContent="Could not check saved files in this browser.";}
+}
+document.getElementById("productForm").addEventListener("submit",async e=>{
  e.preventDefault();
+ const button=document.getElementById("saveProductButton");
+ button.disabled=true;button.textContent="Saving…";
+ const old=products.find(p=>p.id===editing);
  const item={
   id:editing||("p"+Date.now()),
   name:document.getElementById("name").value.trim(),
   description:document.getElementById("description").value.trim(),
   price:Number(document.getElementById("price").value),
   category:document.getElementById("category").value,
-  published:editing?products.find(p=>p.id===editing).published:false
+  published:old?old.published:false,
+  files:old&&old.files?{...old.files}:{}
  };
- if(!item.name||!item.description||item.price<0||!Number.isFinite(item.price))return alert("Please check the product details.");
- if(editing){
-  products=products.map(p=>p.id===editing?item:p);
- }else{
-  products.push(item);
+ if(!item.name||!item.description||item.price<0||!Number.isFinite(item.price)){
+  alert("Please check the product details.");button.disabled=false;button.textContent="Save product";return;
  }
- resetForm();
- persist();
- showPage("products");
- alert("Product saved as a draft!");
+ const chosen=[
+  ["cover","coverFile","image"],
+  ["printable","printableFile","pdf"],
+  ["fillable","fillableFile","pdf"]
+ ];
+ for(const [type,inputId,kind] of chosen){
+  const file=document.getElementById(inputId).files[0];
+  if(file){
+   if(kind==="pdf"&&file.type!=="application/pdf"&&!file.name.toLowerCase().endsWith(".pdf")){
+    alert("Please choose a PDF file for "+type+".");button.disabled=false;button.textContent="Save product";return;
+   }
+   if(kind==="image"&&!file.type.startsWith("image/")){
+    alert("Please choose an image for the cover.");button.disabled=false;button.textContent="Save product";return;
+   }
+  }
+ }
+ try{
+  if(!db)await openFileDB();
+  for(const [type,inputId] of chosen){
+   const file=document.getElementById(inputId).files[0];
+   if(file){await saveAsset(item.id,type,file);item.files[type]=file.name;}
+  }
+  if(old){products=products.map(p=>p.id===editing?item:p);}else{products.push(item);}
+  localStorage.setItem(KEY,JSON.stringify(products));
+  resetForm();render();showPage("products");
+  alert("Product saved! Any uploaded files are stored in this browser on this device.");
+ }catch(err){
+  alert("The files could not be saved in this browser. Your previous product details have been left unchanged. Please try smaller files or another browser.");
+ }finally{
+  button.disabled=false;button.textContent="Save product";
+ }
 });
-
 function editProduct(id){
- const p=products.find(x=>x.id===id);
- if(!p)return;
+ const p=products.find(x=>x.id===id);if(!p)return;
  editing=id;
  document.getElementById("formTitle").textContent="Edit product";
+ document.getElementById("saveProductButton").textContent="Save changes";
  document.getElementById("name").value=p.name;
  document.getElementById("description").value=p.description;
  document.getElementById("price").value=p.price;
  document.getElementById("category").value=p.category;
- showPage("add");
+ document.getElementById("coverFile").value="";
+ document.getElementById("printableFile").value="";
+ document.getElementById("fillableFile").value="";
+ showPage("add");showExistingFiles(id);
 }
-
-function resetForm(){
- editing=null;
- document.getElementById("productForm").reset();
- document.getElementById("formTitle").textContent="Create a product";
+async function previewProduct(id){
+ const p=products.find(x=>x.id===id);if(!p)return;
+ showPage("preview");
+ const content=document.getElementById("previewContent");
+ content.innerHTML="<p class='muted'>Loading preview…</p>";
+ try{
+  if(!db)await openFileDB();
+  const cover=await getAsset(id,"cover");
+  const printable=await getAsset(id,"printable");
+  const fillable=await getAsset(id,"fillable");
+  let html=`<p class="muted">PRODUCT PREVIEW</p><h1>${safe(p.name)}</h1><p>${safe(p.description)}</p><p class="muted">${safe(p.category)} · ₹${Number(p.price).toLocaleString("en-IN")}</p>`;
+  if(cover){const url=URL.createObjectURL(cover.blob);html+=`<img class="preview-cover" src="${url}" alt="Product cover">`;}
+  html+="<h2>Included files</h2>";
+  if(printable){const url=URL.createObjectURL(printable.blob);html+=`<p><a class="file-link" href="${url}" target="_blank" rel="noopener">Open printable PDF: ${safe(printable.name)}</a></p>`;}
+  if(fillable){const url=URL.createObjectURL(fillable.blob);html+=`<p><a class="file-link" href="${url}" target="_blank" rel="noopener">Open fillable PDF: ${safe(fillable.name)}</a></p>`;}
+  if(!cover&&!printable&&!fillable)html+="<p class='muted'>No cover or PDF files have been uploaded yet.</p>";
+  content.innerHTML=html;
+ }catch(e){content.innerHTML="<p>Could not load this product's files from this browser.</p>";}
 }
-
 function togglePublish(id){
- products=products.map(p=>p.id===id?{...p,published:!p.published}:p);
- persist();
+ products=products.map(p=>p.id===id?{...p,published:!p.published}:p);persist();
 }
-
-function deleteProduct(id){
+async function deleteProduct(id){
  const p=products.find(x=>x.id===id);
  if(!p||!confirm("Delete "+p.name+"? This cannot be undone."))return;
- products=products.filter(x=>x.id!==id);
- persist();
+ try{if(!db)await openFileDB();await deleteAssets(id);}catch(e){}
+ products=products.filter(x=>x.id!==id);persist();
 }
-
 function saveSettings(){
  try{
   localStorage.setItem("formFocusStoreName",document.getElementById("storeName").value);
   localStorage.setItem("formFocusTagline",document.getElementById("tagline").value);
   document.getElementById("settingsMessage").textContent="Settings saved on this browser.";
- }catch(e){
-  document.getElementById("settingsMessage").textContent="Could not save settings.";
- }
+ }catch(e){document.getElementById("settingsMessage").textContent="Could not save settings.";}
 }
 try{
  document.getElementById("storeName").value=localStorage.getItem("formFocusStoreName")||"FORM & FOCUS";
  document.getElementById("tagline").value=localStorage.getItem("formFocusTagline")||"Create your focus. Design your future.";
 }catch(e){}
+openFileDB().catch(()=>{});
 render();
 </script>
 </body>
